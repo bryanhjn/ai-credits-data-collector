@@ -1,0 +1,17 @@
+{
+  "name": "copilotusage",
+  "version": "1.0.0",
+  "description": "Local GitHub Copilot entitlement usage collector",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "once": "node src/index.js --once"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "https-proxy-agent": "^7.0.0",
+    "http-proxy-agent": "^7.0.0"
+  }
+}

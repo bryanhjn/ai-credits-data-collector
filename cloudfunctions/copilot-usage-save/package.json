@@ -1,0 +1,8 @@
+{
+  "name": "copilot-usage-save",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@cloudbase/node-sdk": "3.18.3"
+  }
+}
