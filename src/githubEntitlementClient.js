@@ -56,10 +56,6 @@ function buildHeaders(cookie) {
   };
 }
 
-function shouldRetryStatus(status) {
-  return status === 429 || status >= 500;
-}
-
 function logAttemptFailure({
   attempt,
   totalAttempts,
@@ -131,6 +127,8 @@ async function getEntitlement(config) {
       const error = new Error(
         "Received 304 Not Modified. Remove local cache headers and retry."
       );
+      const canRetry = i < totalAttempts;
+      const backoff = canRetry ? config.retryDelayMs * i : null;
       lastError = error;
 
       logAttemptFailure({
@@ -138,9 +136,15 @@ async function getEntitlement(config) {
         totalAttempts,
         reason: error.message,
         status: response.status,
+        nextDelayMs: backoff,
       });
 
-      throw error;
+      if (!canRetry) {
+        throw error;
+      }
+
+      await sleep(backoff);
+      continue;
     }
 
     if (!response.ok) {
@@ -151,7 +155,7 @@ async function getEntitlement(config) {
           300
         )}`
       );
-      const canRetry = shouldRetryStatus(response.status) && i < totalAttempts;
+      const canRetry = i < totalAttempts;
       const backoff = canRetry ? config.retryDelayMs * i : null;
       lastError = error;
 
@@ -179,6 +183,8 @@ async function getEntitlement(config) {
       const error = new Error(
         `Expected JSON response but got invalid payload: ${text.slice(0, 300)}`
       );
+      const canRetry = i < totalAttempts;
+      const backoff = canRetry ? config.retryDelayMs * i : null;
       lastError = error;
 
       logAttemptFailure({
@@ -186,9 +192,15 @@ async function getEntitlement(config) {
         totalAttempts,
         reason: error.message,
         status: response.status,
+        nextDelayMs: backoff,
       });
 
-      throw error;
+      if (!canRetry) {
+        throw error;
+      }
+
+      await sleep(backoff);
+      continue;
     }
 
     return json;

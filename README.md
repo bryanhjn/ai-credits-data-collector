@@ -69,6 +69,8 @@ Each JSONL line is saved as a daily usage record:
 
 Set `CLOUD_FUNCTION_URL` to the deployed `copilot-usage-save-event` gateway URL. Each collection cycle sends only the current record, formatted as `{ _id, date, year, month, day, usedCredits, queriedAt }`. The event function uses `_id` (`YYYY-MM-DD`) with `doc(_id).set(...)`, so a later upload for the same date replaces the earlier document.
 
+Before uploading to CloudBase, the collector compares the current `usedCredits` with the previous value from the local JSONL history. If unchanged, it skips the CloudBase upload and prints a skip log. Local JSONL is still appended on every cycle. This reduces unnecessary CloudBase writes without reading CloudBase database data.
+
 `HTTP_PROXY` and `HTTPS_PROXY` apply only to the GitHub entitlement request. The CloudBase function request is always made without a proxy. Set the same non-empty `CLOUD_FUNCTION_TOKEN` locally and as the cloud function environment variable before allowing public HTTP access.
 
 ## Troubleshooting

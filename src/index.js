@@ -1,7 +1,10 @@
 const { readConfig } = require("./config");
 const { getEntitlement } = require("./githubEntitlementClient");
 const { normalizeEntitlement } = require("./normalizeEntitlement");
-const { appendJsonl } = require("./storeJsonl");
+const {
+  appendJsonl,
+  getLastUsedCreditsFromJsonl,
+} = require("./storeJsonl");
 const { transformToCloudbaseRecord } = require("./transformToCloudbaseRecord");
 const { saveToCloudbaseFunction } = require("./cloudbaseFunctionClient");
 
@@ -28,14 +31,26 @@ async function collectOnce(config) {
     normalized,
     meta.timestampUtc
   );
+
+  const previousUsedCredits = getLastUsedCreditsFromJsonl(config.outputPath);
   appendJsonl(config.outputPath, cloudbaseRecord);
 
-  const cloudbaseResult = await saveToCloudbaseFunction(
-    config,
-    cloudbaseRecord
-  );
+  const hasPrevious = Number.isFinite(previousUsedCredits);
+  const unchangedUsedCredits =
+    hasPrevious && previousUsedCredits === cloudbaseRecord.usedCredits;
 
-  if (cloudbaseResult.skipped) {
+  const cloudbaseResult = unchangedUsedCredits
+    ? {
+        skipped: true,
+        reason: "unchanged_used_credits",
+      }
+    : await saveToCloudbaseFunction(config, cloudbaseRecord);
+
+  if (cloudbaseResult.skipped && cloudbaseResult.reason === "unchanged_used_credits") {
+    console.log(
+      `[SKIP] usedCredits unchanged (${cloudbaseRecord.usedCredits}); local JSONL saved, skip CloudBase upload.`
+    );
+  } else if (cloudbaseResult.skipped) {
     console.warn("[WARN] CLOUD_FUNCTION_URL is not configured; skipped CloudBase upload.");
   } else if (!cloudbaseResult.success) {
     console.error(
